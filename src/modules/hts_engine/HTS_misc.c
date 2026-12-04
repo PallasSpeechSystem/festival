@@ -337,7 +337,8 @@ size_t HTS_fwrite_little_endian(const void *buf, size_t size, size_t n, FILE * f
 }
 
 /* HTS_get_pattern_token: get pattern token (single/double quote can be used) */
-HTS_Boolean HTS_get_pattern_token(HTS_File * fp, char *buff)
+//HTS_Boolean HTS_get_pattern_token(HTS_File * fp, char *buff)
+HTS_Boolean HTS_get_pattern_token(HTS_File * fp, char *buff, int bufflen)
 {
    char c;
    size_t i;
@@ -373,7 +374,8 @@ HTS_Boolean HTS_get_pattern_token(HTS_File * fp, char *buff)
    }
 
    i = 0;
-   while (1) {
+/*   while (1) { */
+   while (i<bufflen) {
       buff[i++] = c;
       c = HTS_fgetc(fp);
       if (squote && c == '\'')
@@ -390,12 +392,19 @@ HTS_Boolean HTS_get_pattern_token(HTS_File * fp, char *buff)
       }
    }
 
+
+   if (i == bufflen) {
+      HTS_error(2,"HTS_get_pattern_token: Buffer overflow.\n"); /*Commit 4b138a9dc50b22abf0bbedbb2ff7a07e453f88bd*/
+   }
+
+
    buff[i] = '\0';
    return TRUE;
 }
 
 /* HTS_get_token: get token from file pointer (separators are space, tab, and line break) */
-HTS_Boolean HTS_get_token_from_fp(HTS_File * fp, char *buff)
+/*HTS_Boolean HTS_get_token_from_fp(HTS_File * fp, char *buff)*/
+HTS_Boolean HTS_get_token_from_fp(HTS_File * fp, char *buff, int bufflen)
 {
    char c;
    size_t i;
@@ -411,7 +420,7 @@ HTS_Boolean HTS_get_token_from_fp(HTS_File * fp, char *buff)
          return FALSE;
    }
 
-   for (i = 0; c != ' ' && c != '\n' && c != '\t';) {
+   for (i = 0; c != ' ' && c != '\n' && c != '\t'  && (i<bufflen);) {
       buff[i++] = c;
       if (HTS_feof(fp))
          break;
@@ -420,12 +429,17 @@ HTS_Boolean HTS_get_token_from_fp(HTS_File * fp, char *buff)
          break;
    }
 
+   if (i == bufflen) {
+      HTS_error(2,"HTS_get_token: Buffer overflow.\n"); /*Commit 4b138a9dc50b22abf0bbedbb2ff7a07e453f88bd*/
+   }
+
    buff[i] = '\0';
    return TRUE;
 }
 
 /* HTS_get_token_with_separator: get token from file pointer with specified separator */
-HTS_Boolean HTS_get_token_from_fp_with_separator(HTS_File * fp, char *buff, char separator)
+/*HTS_Boolean HTS_get_token_from_fp_with_separator(HTS_File * fp, char *buff, char separator)*/
+HTS_Boolean HTS_get_token_from_fp_with_separator(HTS_File * fp, char *buff, char separator, int bufflen)
 {
    char c;
    size_t i;
@@ -441,7 +455,7 @@ HTS_Boolean HTS_get_token_from_fp_with_separator(HTS_File * fp, char *buff, char
          return FALSE;
    }
 
-   for (i = 0; c != separator;) {
+   for (i = 0; c != separator && (int) i < bufflen - 1;) {
       buff[i++] = c;
       if (HTS_feof(fp))
          break;
@@ -450,12 +464,17 @@ HTS_Boolean HTS_get_token_from_fp_with_separator(HTS_File * fp, char *buff, char
          break;
    }
 
+   if ((int) i == bufflen - 1 && c != separator && c != EOF && !HTS_feof(fp)) {
+      HTS_error(2, "HTS_get_token_from_fp_with_separator: Buffer overflow.\n");
+   }
+
    buff[i] = '\0';
    return TRUE;
 }
 
 /* HTS_get_token_from_string: get token from string (separators are space, tab, and line break) */
-HTS_Boolean HTS_get_token_from_string(const char *string, size_t * index, char *buff)
+/*HTS_Boolean HTS_get_token_from_string(const char *string, size_t * index, char *buff)*/
+HTS_Boolean HTS_get_token_from_string(const char *string, size_t * index, char *buff, int bufflen)
 {
    char c;
    size_t i;
@@ -471,17 +490,23 @@ HTS_Boolean HTS_get_token_from_string(const char *string, size_t * index, char *
          return FALSE;
       c = string[(*index)++];
    }
-   for (i = 0; c != ' ' && c != '\n' && c != '\t' && c != '\0'; i++) {
+/*   for (i = 0; c != ' ' && c != '\n' && c != '\t' && c != '\0'; i++) {*/
+   for (i = 0; c != ' ' && c != '\n' && c != '\t' && c != '\0' && (int) i < bufflen - 1; i++) {
       buff[i] = c;
       c = string[(*index)++];
    }
 
+   if ((int) i == bufflen - 1 && c != ' ' && c != '\n' && c != '\t' && c != '\0') {
+      HTS_error(2, "HTS_get_token_from_string: Buffer overflow.\n");
+   }
+   
    buff[i] = '\0';
    return TRUE;
 }
 
 /* HTS_get_token_from_string_with_separator: get token from string with specified separator */
-HTS_Boolean HTS_get_token_from_string_with_separator(const char *str, size_t * index, char *buff, char separator)
+/*HTS_Boolean HTS_get_token_from_string_with_separator(const char *str, size_t * index, char *buff, char separator)*/
+HTS_Boolean HTS_get_token_from_string_with_separator(const char *str, size_t * index, char *buff, char separator, int bufflen)
 {
    char c;
    size_t len = 0;
@@ -498,11 +523,17 @@ HTS_Boolean HTS_get_token_from_string_with_separator(const char *str, size_t * i
       (*index)++;
       c = str[(*index)];
    }
-   while (c != separator && c != '\0') {
+   while (c != separator && c != '\0' && (int) len < bufflen - 1) {
       buff[len++] = c;
       (*index)++;
       c = str[(*index)];
    }
+
+
+   if ((int) len == bufflen - 1 && c != separator && c != '\0') {
+      HTS_error(2, "HTS_get_token_from_string_with_separator: Buffer overflow.\n");
+   }
+
    if (c != '\0')
       (*index)++;
 

@@ -469,10 +469,11 @@ HTS_Boolean HTS_Engine_generate_state_sequence_from_fn(HTS_Engine * engine, cons
 }
 
 /* HTS_Engine_generate_state_sequence_from_strings: generate state sequence from strings (1st synthesis step) */
-HTS_Boolean HTS_Engine_generate_state_sequence_from_strings(HTS_Engine * engine, char **lines, size_t num_lines)
+HTS_Boolean HTS_Engine_generate_state_sequence_from_strings(HTS_Engine * engine, const char **lines, size_t num_lines)
 {
    HTS_Engine_refresh(engine);
-   HTS_Label_load_from_strings(&engine->label, engine->condition.sampling_frequency, engine->condition.fperiod, lines, num_lines);
+/*   HTS_Label_load_from_strings(&engine->label, engine->condition.sampling_frequency, engine->condition.fperiod, const char **lines, num_lines);*/ 
+   HTS_Label_load_from_strings(&engine->label, engine->condition.sampling_frequency, engine->condition.fperiod, lines, num_lines); /*Commit: 4b138a9dc50b22abf0bbedbb2ff7a07e453f88bd*/
    return HTS_Engine_generate_state_sequence(engine);
 }
 
@@ -515,7 +516,8 @@ HTS_Boolean HTS_Engine_synthesize_from_fn(HTS_Engine * engine, const char *fn)
 }
 
 /* HTS_Engine_synthesize_from_strings: synthesize speech from strings */
-HTS_Boolean HTS_Engine_synthesize_from_strings(HTS_Engine * engine, char **lines, size_t num_lines)
+/*HTS_Boolean HTS_Engine_synthesize_from_strings(HTS_Engine * engine, char **lines, size_t num_lines)*/
+HTS_Boolean HTS_Engine_synthesize_from_strings(HTS_Engine * engine, const char **lines, size_t num_lines) /*Commit 4b138a9dc50b22abf0bbedbb2ff7a07e453f88bd*/
 {
    HTS_Engine_refresh(engine);
    HTS_Label_load_from_strings(&engine->label, engine->condition.sampling_frequency, engine->condition.fperiod, lines, num_lines);
